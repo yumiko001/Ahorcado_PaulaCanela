@@ -7,7 +7,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using System.Xml.Linq;
+
 
 namespace Ahorcado_PaulaCanela
 {
@@ -18,7 +18,7 @@ namespace Ahorcado_PaulaCanela
         public FormAdmin()
         {
             InitializeComponent();
-            InitializeComponent();
+ 
             CargarCategorias();
             CargarJugadores();
         }
@@ -42,11 +42,8 @@ namespace Ahorcado_PaulaCanela
             if (cmbAdminCategorias.SelectedItem == null) return;
 
             string cat = cmbAdminCategorias.SelectedItem.ToString();
-            XDocument doc = XDocument.Load("palabras.xml");
-            var palabras = doc.Descendants("Categoria")
-                .Where(c => c.Attribute("nombre")?.Value == cat)
-                .Descendants("Palabra")
-                .Select(p => $"{p.Value}  —  ({p.Attribute("pista")?.Value})")
+            var palabras = GestorDatos.ObtenerPalabrasPorCategoria(cat)
+                .Select(p => $"{p.Texto}  —  ({p.Pista})")
                 .ToArray();
 
             lstPalabras.Items.AddRange(palabras);

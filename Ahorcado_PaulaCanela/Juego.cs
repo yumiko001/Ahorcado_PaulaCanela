@@ -7,18 +7,12 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using System.Xml.Linq;
+
 
 namespace Ahorcado_PaulaCanela
 {
     public partial class Juego : Form
     {
-        // Clase auxiliar para guardar palabra + pista del XM
-        private class PalabraInfo
-        {
-            public string Texto { get; set; }
-            public string Pista { get; set; }
-        } 
 
         // variables para guardar la categoria, las palabras del xml y el generador aleatorio
         private string categoria;
@@ -113,22 +107,11 @@ namespace Ahorcado_PaulaCanela
         {
             try
             {
-                XDocument doc = XDocument.Load("palabras.xml");
-                string catBuscada = LimpiarTexto(categoria);
-
-                palabrasCategoria = doc.Descendants("Categoria")
-                    .Where(c => LimpiarTexto(c.Attribute("nombre")?.Value) == catBuscada)
-                    .Descendants("Palabra")
-                    .Select(p => new PalabraInfo
-                    {
-                        Texto = p.Value.Trim().ToUpper(),
-                        Pista = p.Attribute("pista")?.Value ?? "No hay una pista disponible."
-                    })
-                    .ToList();
+                palabrasCategoria = GestorDatos.ObtenerPalabrasPorCategoria(categoria);
             }
             catch (Exception ex)
             {
-                MessageBox.Show("No se pudo cargar palabras.xml: " + ex.Message);
+                MessageBox.Show("No se pudieron cargar las palabras de la base de datos: " + ex.Message);
             }
         }
 
@@ -342,6 +325,11 @@ namespace Ahorcado_PaulaCanela
         }
 
         private void lblPista_Click(object sender, EventArgs e)
+        {
+
+        }
+
+        private void lblJugador_Click(object sender, EventArgs e)
         {
 
         }

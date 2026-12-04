@@ -1,8 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Xml.Linq;
+using System.Configuration;
+using System.Data.SqlClient;
 
 namespace Ahorcado_PaulaCanela
 {
@@ -21,29 +20,30 @@ namespace Ahorcado_PaulaCanela
         public int Puntos { get; set; }
     }
 
+    public class PalabraInfo
+    {
+        public string Texto { get; set; }
+        public string Pista { get; set; }
+    }
+
     public static class GestorDatos
     {
-        private static string rutaUsuarios = "usuarios.xml";
-        private static string rutaPalabras = "palabras.xml";
+        private static string cadenaConexion =
+            ConfigurationManager.ConnectionStrings["ConexionAhorcado"].ConnectionString;
 
-        // Crea el archivo de usuarios con un administrador por defecto si no existe.
-        //Usuario: admin, password: 1234
+        // Comprueba que el usuario admin existe en la BD; si no, lo crea
         public static void Inicializar()
         {
-            if (!File.Exists(rutaUsuarios))
+            string sql = @"
+                IF NOT EXISTS (SELECT 1 FROM Usuarios WHERE Nombre = 'admin')
+                INSERT INTO Usuarios (Nombre, Password, EsAdmin, PuntuacionTotal)
+                VALUES ('admin', '1234', 1, 0);";
+
+            using (SqlConnection conn = new SqlConnection(cadenaConexion))
+            using (SqlCommand cmd = new SqlCommand(sql, conn))
             {
-                XDocument doc = new XDocument(
-                    new XElement("Usuarios",
-                        new XElement("Usuario",
-                            new XAttribute("nombre", "admin"),
-                            new XAttribute("password", "1234"), 
-                            new XAttribute("esAdmin", "true"),
-                            new XAttribute("puntuacionTotal", "0"),
-                            new XElement("Partidas")
-                        )
-                    )
-                );
-                doc.Save(rutaUsuarios);
+                conn.Open();
+                cmd.ExecuteNonQuery();
             }
         }
 
@@ -51,85 +51,107 @@ namespace Ahorcado_PaulaCanela
         public static Usuario IniciarSesion(string nombre, string password)
         {
             Inicializar();
-            XDocument doc = XDocument.Load(rutaUsuarios);
-            var u = doc.Descendants("Usuario")
-                .FirstOrDefault(x => x.Attribute("nombre")?.Value.Equals(nombre.Trim(), StringComparison.OrdinalIgnoreCase) == true
-                                  && x.Attribute("password")?.Value == password);
+            string sql = "SELECT Nombre, Password, EsAdmin, PuntuacionTotal FROM Usuarios WHERE Nombre = @nombre";
 
-            if (u == null) return null;
-
-            return new Usuario
+            using (SqlConnection conn = new SqlConnection(cadenaConexion))
+            using (SqlCommand cmd = new SqlCommand(sql, conn))
             {
-                Nombre = u.Attribute("nombre").Value,
-                Password = u.Attribute("password").Value,
-                EsAdmin = bool.Parse(u.Attribute("esAdmin")?.Value ?? "false"),
-                PuntuacionTotal = int.Parse(u.Attribute("puntuacionTotal")?.Value ?? "0")
-            };
+                cmd.Parameters.AddWithValue("@nombre", nombre.Trim());
+                conn.Open();
+
+                using (SqlDataReader reader = cmd.ExecuteReader())
+                {
+                    if (reader.Read())
+                    {
+                        string passBD = reader.GetString(1);
+                        // Comparación exacta para que distinga mayúsculas/minúsculas en la contraseña
+                        if (passBD != password) return null;
+
+                        return new Usuario
+                        {
+                            Nombre = reader.GetString(0),
+                            Password = passBD,
+                            EsAdmin = reader.GetBoolean(2),
+                            PuntuacionTotal = reader.GetInt32(3)
+                        };
+                    }
+                }
+            }
+            return null;
         }
 
         // Registra un jugador nuevo si no existe ya ese nombre
         public static bool RegistrarJugador(string nombre, string password)
         {
             Inicializar();
-            XDocument doc = XDocument.Load(rutaUsuarios);
-            bool existe = doc.Descendants("Usuario")
-                .Any(x => x.Attribute("nombre")?.Value.Equals(nombre.Trim(), StringComparison.OrdinalIgnoreCase) == true);
+            string sqlCheck = "SELECT COUNT(*) FROM Usuarios WHERE Nombre = @nombre";
+            string sqlInsert = @"
+                INSERT INTO Usuarios (Nombre, Password, EsAdmin, PuntuacionTotal)
+                VALUES (@nombre, @password, 0, 0)";
 
-            if (existe) return false;
+            using (SqlConnection conn = new SqlConnection(cadenaConexion))
+            {
+                conn.Open();
 
-            doc.Root.Add(
-                new XElement("Usuario",
-                    new XAttribute("nombre", nombre.Trim()),
-                    new XAttribute("password", password),
-                    new XAttribute("esAdmin", "false"),
-                    new XAttribute("puntuacionTotal", "0"),
-                    new XElement("Partidas")
-                )
-            );
-            doc.Save(rutaUsuarios);
+                using (SqlCommand cmdCheck = new SqlCommand(sqlCheck, conn))
+                {
+                    cmdCheck.Parameters.AddWithValue("@nombre", nombre.Trim());
+                    int existe = (int)cmdCheck.ExecuteScalar();
+                    if (existe > 0) return false;
+                }
+
+                using (SqlCommand cmdInsert = new SqlCommand(sqlInsert, conn))
+                {
+                    cmdInsert.Parameters.AddWithValue("@nombre", nombre.Trim());
+                    cmdInsert.Parameters.AddWithValue("@password", password);
+                    cmdInsert.ExecuteNonQuery();
+                }
+            }
             return true;
         }
 
         // Cambia la contraseña de un jugador
         public static void CambiarPassword(string nombre, string nuevaPassword)
         {
-            XDocument doc = XDocument.Load(rutaUsuarios);
-            var u = doc.Descendants("Usuario")
-                .FirstOrDefault(x => x.Attribute("nombre")?.Value.Equals(nombre, StringComparison.OrdinalIgnoreCase) == true);
+            string sql = "UPDATE Usuarios SET Password = @password WHERE Nombre = @nombre";
 
-            if (u != null)
+            using (SqlConnection conn = new SqlConnection(cadenaConexion))
+            using (SqlCommand cmd = new SqlCommand(sql, conn))
             {
-                u.SetAttributeValue("password", nuevaPassword);
-                doc.Save(rutaUsuarios);
+                cmd.Parameters.AddWithValue("@password", nuevaPassword);
+                cmd.Parameters.AddWithValue("@nombre", nombre.Trim());
+                conn.Open();
+                cmd.ExecuteNonQuery();
             }
         }
 
         // Guarda una partida terminada y suma los puntos al total del jugador
         public static void GuardarPartida(string nombre, string categoria, int puntos)
         {
-            XDocument doc = XDocument.Load(rutaUsuarios);
-            var u = doc.Descendants("Usuario")
-                .FirstOrDefault(x => x.Attribute("nombre")?.Value.Equals(nombre, StringComparison.OrdinalIgnoreCase) == true);
+            string sqlUpdate = "UPDATE Usuarios SET PuntuacionTotal = PuntuacionTotal + @puntos WHERE Nombre = @nombre";
+            string sqlInsert = @"
+                INSERT INTO Partidas (IdUsuario, Fecha, Categoria, Puntos)
+                SELECT IdUsuario, GETDATE(), @categoria, @puntos
+                FROM Usuarios WHERE Nombre = @nombre";
 
-            if (u != null)
+            using (SqlConnection conn = new SqlConnection(cadenaConexion))
             {
-                int actual = int.Parse(u.Attribute("puntuacionTotal")?.Value ?? "0");
-                u.SetAttributeValue("puntuacionTotal", actual + puntos);
+                conn.Open();
 
-                XElement partidas = u.Element("Partidas");
-                if (partidas == null)
+                using (SqlCommand cmdUpdate = new SqlCommand(sqlUpdate, conn))
                 {
-                    partidas = new XElement("Partidas");
-                    u.Add(partidas);
+                    cmdUpdate.Parameters.AddWithValue("@puntos", puntos);
+                    cmdUpdate.Parameters.AddWithValue("@nombre", nombre.Trim());
+                    cmdUpdate.ExecuteNonQuery();
                 }
 
-                partidas.Add(new XElement("Partida",
-                    new XAttribute("fecha", DateTime.Now.ToString("dd/MM/yyyy HH:mm")),
-                    new XAttribute("categoria", categoria),
-                    new XAttribute("puntos", puntos)
-                ));
-
-                doc.Save(rutaUsuarios);
+                using (SqlCommand cmdInsert = new SqlCommand(sqlInsert, conn))
+                {
+                    cmdInsert.Parameters.AddWithValue("@categoria", categoria);
+                    cmdInsert.Parameters.AddWithValue("@puntos", puntos);
+                    cmdInsert.Parameters.AddWithValue("@nombre", nombre.Trim());
+                    cmdInsert.ExecuteNonQuery();
+                }
             }
         }
 
@@ -137,124 +159,203 @@ namespace Ahorcado_PaulaCanela
         public static List<PartidaRegistro> ObtenerHistorialJugador(string nombre)
         {
             Inicializar();
-            XDocument doc = XDocument.Load(rutaUsuarios);
-            var u = doc.Descendants("Usuario")
-                .FirstOrDefault(x => x.Attribute("nombre")?.Value.Equals(nombre, StringComparison.OrdinalIgnoreCase) == true);
+            var historial = new List<PartidaRegistro>();
+            string sql = @"
+                SELECT p.Fecha, p.Categoria, p.Puntos
+                FROM Partidas p
+                INNER JOIN Usuarios u ON p.IdUsuario = u.IdUsuario
+                WHERE u.Nombre = @nombre
+                ORDER BY p.Fecha DESC";
 
-            if (u == null) return new List<PartidaRegistro>();
+            using (SqlConnection conn = new SqlConnection(cadenaConexion))
+            using (SqlCommand cmd = new SqlCommand(sql, conn))
+            {
+                cmd.Parameters.AddWithValue("@nombre", nombre.Trim());
+                conn.Open();
 
-            return u.Descendants("Partida")
-                .Select(p => new PartidaRegistro
+                using (SqlDataReader reader = cmd.ExecuteReader())
                 {
-                    Fecha = p.Attribute("fecha")?.Value ?? "",
-                    Categoria = p.Attribute("categoria")?.Value ?? "",
-                    Puntos = int.Parse(p.Attribute("puntos")?.Value ?? "0")
-                })
-                .ToList();
+                    while (reader.Read())
+                    {
+                        historial.Add(new PartidaRegistro
+                        {
+                            Fecha = reader.GetDateTime(0).ToString("dd/MM/yyyy HH:mm"),
+                            Categoria = reader.GetString(1),
+                            Puntos = reader.GetInt32(2)
+                        });
+                    }
+                }
+            }
+            return historial;
         }
 
-        // --- MÉTODOS PARA ADMINISTRACIÓN ---
+        //administracion
 
         public static List<Usuario> ObtenerTodosLosUsuarios()
         {
             Inicializar();
-            XDocument doc = XDocument.Load(rutaUsuarios);
-            return doc.Descendants("Usuario")
-                .Select(u => new Usuario
+            var usuarios = new List<Usuario>();
+            string sql = "SELECT Nombre, Password, EsAdmin, PuntuacionTotal FROM Usuarios";
+
+            using (SqlConnection conn = new SqlConnection(cadenaConexion))
+            using (SqlCommand cmd = new SqlCommand(sql, conn))
+            {
+                conn.Open();
+                using (SqlDataReader reader = cmd.ExecuteReader())
                 {
-                    Nombre = u.Attribute("nombre")?.Value ?? "",
-                    Password = u.Attribute("password")?.Value ?? "",
-                    EsAdmin = bool.Parse(u.Attribute("esAdmin")?.Value ?? "false"),
-                    PuntuacionTotal = int.Parse(u.Attribute("puntuacionTotal")?.Value ?? "0")
-                })
-                .ToList();
+                    while (reader.Read())
+                    {
+                        usuarios.Add(new Usuario
+                        {
+                            Nombre = reader.GetString(0),
+                            Password = reader.GetString(1),
+                            EsAdmin = reader.GetBoolean(2),
+                            PuntuacionTotal = reader.GetInt32(3)
+                        });
+                    }
+                }
+            }
+            return usuarios;
         }
 
         public static void ActualizarPuntuacionUsuario(string nombre, int nuevaPuntuacion)
         {
-            XDocument doc = XDocument.Load(rutaUsuarios);
-            var u = doc.Descendants("Usuario")
-                .FirstOrDefault(x => x.Attribute("nombre")?.Value == nombre);
-            if (u != null)
+            string sql = "UPDATE Usuarios SET PuntuacionTotal = @puntos WHERE Nombre = @nombre";
+
+            using (SqlConnection conn = new SqlConnection(cadenaConexion))
+            using (SqlCommand cmd = new SqlCommand(sql, conn))
             {
-                u.SetAttributeValue("puntuacionTotal", nuevaPuntuacion);
-                doc.Save(rutaUsuarios);
+                cmd.Parameters.AddWithValue("@puntos", nuevaPuntuacion);
+                cmd.Parameters.AddWithValue("@nombre", nombre);
+                conn.Open();
+                cmd.ExecuteNonQuery();
             }
         }
 
         public static void EliminarUsuario(string nombre)
         {
-            XDocument doc = XDocument.Load(rutaUsuarios);
-            var u = doc.Descendants("Usuario")
-                .FirstOrDefault(x => x.Attribute("nombre")?.Value == nombre);
-            if (u != null)
+            string sql = "DELETE FROM Usuarios WHERE Nombre = @nombre";
+
+            using (SqlConnection conn = new SqlConnection(cadenaConexion))
+            using (SqlCommand cmd = new SqlCommand(sql, conn))
             {
-                u.Remove();
-                doc.Save(rutaUsuarios);
+                cmd.Parameters.AddWithValue("@nombre", nombre);
+                conn.Open();
+                cmd.ExecuteNonQuery();
             }
         }
 
         public static List<string> ObtenerCategorias()
         {
-            XDocument doc = XDocument.Load(rutaPalabras);
-            return doc.Descendants("Categoria")
-                .Select(c => c.Attribute("nombre")?.Value)
-                .Where(n => !string.IsNullOrEmpty(n))
-                .ToList();
+            var categorias = new List<string>();
+            string sql = "SELECT Nombre FROM Categorias ORDER BY Nombre";
+
+            using (SqlConnection conn = new SqlConnection(cadenaConexion))
+            using (SqlCommand cmd = new SqlCommand(sql, conn))
+            {
+                conn.Open();
+                using (SqlDataReader reader = cmd.ExecuteReader())
+                {
+                    while (reader.Read())
+                    {
+                        categorias.Add(reader.GetString(0));
+                    }
+                }
+            }
+            return categorias;
+        }
+
+        public static List<PalabraInfo> ObtenerPalabrasPorCategoria(string nombreCategoria)
+        {
+            var palabras = new List<PalabraInfo>();
+            string sql = @"
+                SELECT p.Texto, p.Pista
+                FROM Palabras p
+                INNER JOIN Categorias c ON p.IdCategoria = c.IdCategoria
+                WHERE c.Nombre = @categoria";
+
+            using (SqlConnection conn = new SqlConnection(cadenaConexion))
+            using (SqlCommand cmd = new SqlCommand(sql, conn))
+            {
+                cmd.Parameters.AddWithValue("@categoria", nombreCategoria);
+                conn.Open();
+
+                using (SqlDataReader reader = cmd.ExecuteReader())
+                {
+                    while (reader.Read())
+                    {
+                        palabras.Add(new PalabraInfo
+                        {
+                            Texto = reader.GetString(0),
+                            Pista = reader.GetString(1)
+                        });
+                    }
+                }
+            }
+            return palabras;
         }
 
         public static void AgregarCategoria(string nombreCategoria)
         {
-            XDocument doc = XDocument.Load(rutaPalabras);
-            bool existe = doc.Descendants("Categoria")
-                .Any(c => c.Attribute("nombre")?.Value.Equals(nombreCategoria.Trim(), StringComparison.OrdinalIgnoreCase) == true);
+            string sql = @"
+                IF NOT EXISTS (SELECT 1 FROM Categorias WHERE Nombre = @nombre)
+                INSERT INTO Categorias (Nombre) VALUES (@nombre)";
 
-            if (!existe)
+            using (SqlConnection conn = new SqlConnection(cadenaConexion))
+            using (SqlCommand cmd = new SqlCommand(sql, conn))
             {
-                doc.Root.Add(new XElement("Categoria", new XAttribute("nombre", nombreCategoria.Trim())));
-                doc.Save(rutaPalabras);
+                cmd.Parameters.AddWithValue("@nombre", nombreCategoria.Trim());
+                conn.Open();
+                cmd.ExecuteNonQuery();
             }
         }
 
         public static void EliminarCategoria(string nombreCategoria)
         {
-            XDocument doc = XDocument.Load(rutaPalabras);
-            var cat = doc.Descendants("Categoria")
-                .FirstOrDefault(c => c.Attribute("nombre")?.Value == nombreCategoria);
-            if (cat != null)
+            string sql = "DELETE FROM Categorias WHERE Nombre = @nombre";
+
+            using (SqlConnection conn = new SqlConnection(cadenaConexion))
+            using (SqlCommand cmd = new SqlCommand(sql, conn))
             {
-                cat.Remove();
-                doc.Save(rutaPalabras);
+                cmd.Parameters.AddWithValue("@nombre", nombreCategoria);
+                conn.Open();
+                cmd.ExecuteNonQuery();
             }
         }
 
         public static void AgregarPalabra(string nombreCategoria, string palabra, string pista)
         {
-            XDocument doc = XDocument.Load(rutaPalabras);
-            var cat = doc.Descendants("Categoria")
-                .FirstOrDefault(c => c.Attribute("nombre")?.Value == nombreCategoria);
+            string sql = @"
+                INSERT INTO Palabras (IdCategoria, Texto, Pista)
+                SELECT IdCategoria, @texto, @pista
+                FROM Categorias WHERE Nombre = @categoria";
 
-            if (cat != null)
+            using (SqlConnection conn = new SqlConnection(cadenaConexion))
+            using (SqlCommand cmd = new SqlCommand(sql, conn))
             {
-                cat.Add(new XElement("Palabra",
-                    new XAttribute("pista", pista.Trim()),
-                    palabra.Trim().ToUpper()));
-                doc.Save(rutaPalabras);
+                cmd.Parameters.AddWithValue("@categoria", nombreCategoria);
+                cmd.Parameters.AddWithValue("@texto", palabra.Trim().ToUpper());
+                cmd.Parameters.AddWithValue("@pista", pista.Trim());
+                conn.Open();
+                cmd.ExecuteNonQuery();
             }
         }
 
         public static void EliminarPalabra(string nombreCategoria, string palabra)
         {
-            XDocument doc = XDocument.Load(rutaPalabras);
-            var p = doc.Descendants("Categoria")
-                .Where(c => c.Attribute("nombre")?.Value == nombreCategoria)
-                .Descendants("Palabra")
-                .FirstOrDefault(x => x.Value.Trim().ToUpper() == palabra.Trim().ToUpper());
+            string sql = @"
+                DELETE p
+                FROM Palabras p
+                INNER JOIN Categorias c ON p.IdCategoria = c.IdCategoria
+                WHERE c.Nombre = @categoria AND p.Texto = @texto";
 
-            if (p != null)
+            using (SqlConnection conn = new SqlConnection(cadenaConexion))
+            using (SqlCommand cmd = new SqlCommand(sql, conn))
             {
-                p.Remove();
-                doc.Save(rutaPalabras);
+                cmd.Parameters.AddWithValue("@categoria", nombreCategoria);
+                cmd.Parameters.AddWithValue("@texto", palabra.Trim().ToUpper());
+                conn.Open();
+                cmd.ExecuteNonQuery();
             }
         }
     }
