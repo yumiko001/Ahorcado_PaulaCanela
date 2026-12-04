@@ -1,0 +1,107 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<Diccionario>
+	<Categoria nombre="Ciudades">
+		<Palabra pista="Ciudad andaluza famosa por sus gambas y el Colombino">HUELVA</Palabra>
+		<Palabra pista="Capital de España">MADRID</Palabra>
+		<Palabra pista="Tiene la Giralda y la Torre del Oro">SEVILLA</Palabra>
+		<Palabra pista="Ciudad de la Sagrada Familia">BARCELONA</Palabra>
+		<Palabra pista="Cuna de la paella y las Fallas">VALENCIA</Palabra>
+		<Palabra pista="Hogar de la Alhambra">GRANADA</Palabra>
+		<Palabra pista="Capital de Japón">TOKIO</Palabra>
+		<Palabra pista="La ciudad del amor y la Torre Eiffel">PARIS</Palabra>
+		<Palabra pista="Capital del Reino Unido">LONDRES</Palabra>
+		<Palabra pista="La ciudad eterna y del Coliseo">ROMA</Palabra>
+		<Palabra pista="Capital de Alemania">BERLIN</Palabra>
+		<Palabra pista="Capital de Portugal">LISBOA</Palabra>
+	</Categoria>
+
+	<Categoria nombre="Países">
+		<Palabra pista="País nórdico conocido como la tierra de los mil lagos">FINLANDIA</Palabra>
+		<Palabra pista="País del sol naciente">JAPON</Palabra>
+		<Palabra pista="País vecino al norte de España">FRANCIA</Palabra>
+		<Palabra pista="Tiene forma de bota en el mapa">ITALIA</Palabra>
+		<Palabra pista="Famoso por el Oktoberfest y la Selva Negra">ALEMANIA</Palabra>
+		<Palabra pista="País más occidental de Europa continental">PORTUGAL</Palabra>
+		<Palabra pista="País del tango y el mate">ARGENTINA</Palabra>
+		<Palabra pista="País de los tacos y los mariachis">MEXICO</Palabra>
+		<Palabra pista="El país más grande de Sudamérica">BRASIL</Palabra>
+		<Palabra pista="Famoso por su hoja de arce y el frío">CANADA</Palabra>
+		<Palabra pista="País-continente de los canguros">AUSTRALIA</Palabra>
+		<Palabra pista="País escandinavo famoso por sus fiordos">NORUEGA</Palabra>
+	</Categoria>
+
+	<Categoria nombre="Animales">
+		<Palabra pista="Mamífero de orejas largas al que le encantan las zanahorias">CONEJO</Palabra>
+		<Palabra pista="El mamífero terrestre más grande, con trompa">ELEFANTE</Palabra>
+		<Palabra pista="Mamífero marino muy inteligente que salta sobre las olas">DELFIN</Palabra>
+		<Palabra pista="Gran felino asiático de rayas naranjas y negras">TIGRE</Palabra>
+		<Palabra pista="Ave rapaz de vista muy aguda">AGUILA</Palabra>
+		<Palabra pista="Reptil que lleva su casa a cuestas">TORTUGA</Palabra>
+		<Palabra pista="Gran felino de pelaje negro">PANTERA</Palabra>
+		<Palabra pista="El animal más grande del océano">BALLENA</Palabra>
+		<Palabra pista="Insecto con alas de colores que antes fue oruga">MARIPOSA</Palabra>
+		<Palabra pista="Reptil gigante de río con muchas mandíbulas">COCODRILO</Palabra>
+		<Palabra pista="Lagarto famoso por cambiar de color">CAMALEON</Palabra>
+		<Palabra pista="Felino muy ágil con manchas en forma de roseta">LEOPARDO</Palabra>
+	</Categoria>
+
+	<Categoria nombre="Tecnología">
+		<Palabra pista="Periférico lleno de teclas para escribir">TECLADO</Palabra>
+		<Palabra pista="Dispositivo donde ves la imagen del ordenador">PANTALLA</Palabra>
+		<Palabra pista="Ordenador potente que da servicios en red">SERVIDOR</Palabra>
+		<Palabra pista="Conjunto ordenado de pasos para resolver un problema">ALGORITMO</Palabra>
+		<Palabra pista="Documento o fichero guardado en el disco">ARCHIVO</Palabra>
+		<Palabra pista="El cerebro del ordenador (CPU)">PROCESADOR</Palabra>
+		<Palabra pista="Componente donde se almacenan datos temporalmente (RAM)">MEMORIA</Palabra>
+		<Palabra pista="Red mundial de ordenadores conectados">INTERNET</Palabra>
+		<Palabra pista="Parte lógica de un sistema informático (programas)">SOFTWARE</Palabra>
+		<Palabra pista="Traduce código fuente a lenguaje máquina">COMPILADOR</Palabra>
+		<Palabra pista="Espacio en memoria con un nombre para guardar un dato">VARIABLE</Palabra>
+		<Palabra pista="Programa diseñado para el usuario final">APLICACION</Palabra>
+	</Categoria>
+
+	<Categoria nombre="Videojuegos">
+		<Palabra pista="Saga de Nintendo protagonizada por Link">ZELDA</Palabra>
+		<Palabra pista="El fontanero más famoso de los videojuegos">MARIO</Palabra>
+		<Palabra pista="Juego de supervivencia y construcción con bloques">MINECRAFT</Palabra>
+		<Palabra pista="Criaturas coleccionables como Pikachu">POKEMON</Palabra>
+		<Palabra pista="Clásico juego ruso de encajar piezas que caen">TETRIS</Palabra>
+		<Palabra pista="Erizo azul supersónico">SONIC</Palabra>
+		<Palabra pista="Battle Royale muy popular con construcciones y bailes">FORTNITE</Palabra>
+		<Palabra pista="Shooter táctico 5v5 de Riot Games">VALORANT</Palabra>
+		<Palabra pista="Esfera amarilla que come puntos huyendo de fantasmas">PACMAN</Palabra>
+		<Palabra pista="Bola rosa de Nintendo que absorbe poderes">KIRBY</Palabra>
+		<Palabra pista="Saga espacial protagonizada por Samus Aran">METROID</Palabra>
+		<Palabra pista="Famoso RPG de dragones de Bethesda">SKYRIM</Palabra>
+	</Categoria>
+
+	<Categoria nombre="Comida">
+		<Palabra pista="Plato español hecho con huevo y patata">TORTILLA</Palabra>
+		<Palabra pista="Sopa fría andaluza de tomate">GAZPACHO</Palabra>
+		<Palabra pista="Plato típico valenciano hecho con arroz">PAELLA</Palabra>
+		<Palabra pista="Masa cremosa de bechamel empanada y frita">CROQUETA</Palabra>
+		<Palabra pista="Dulce derivado del cacao">CHOCOLATE</Palabra>
+		<Palabra pista="Fruta roja o verde muy común en cuentos">MANZANA</Palabra>
+		<Palabra pista="Pasta italiana larga y fina">ESPAGUETIS</Palabra>
+		<Palabra pista="Carne picada entre dos panes redondos">HAMBURGUESA</Palabra>
+		<Palabra pista="Plato fresco de lechuga, tomate y otros vegetales">ENSALADA</Palabra>
+		<Palabra pista="Postre frío muy típico en verano">HELADO</Palabra>
+		<Palabra pista="Dulce horneado crujiente para mojar en leche">GALLETA</Palabra>
+		<Palabra pista="Masa horneada italiana con queso y tomate">PIZZA</Palabra>
+	</Categoria>
+
+	<Categoria nombre="Deportes">
+		<Palabra pista="Deporte rey jugado con los pies y un balón">FUTBOL</Palabra>
+		<Palabra pista="Deporte de encestar el balón en una canasta">BALONCESTO</Palabra>
+		<Palabra pista="Deporte de raqueta con una pelota amarilla">TENIS</Palabra>
+		<Palabra pista="Deporte acuático de velocidad en piscina">NATACION</Palabra>
+		<Palabra pista="Conjunto de pruebas de correr, saltar y lanzar">ATLETISMO</Palabra>
+		<Palabra pista="Deporte sobre dos ruedas a pedales">CICLISMO</Palabra>
+		<Palabra pista="Combate deportivo con florete, espada o sable">ESGRIMA</Palabra>
+		<Palabra pista="Deporte de precisión con arco y flechas">ARQUERIA</Palabra>
+		<Palabra pista="Deporte de equipo separado por una red alta">VOLEIBOL</Palabra>
+		<Palabra pista="Deporte de acrobacias, equilibrio y flexibilidad">GIMNASIA</Palabra>
+		<Palabra pista="Subir paredes de roca o rocódromo">ESCALADA</Palabra>
+		<Palabra pista="Deslizarse sobre las olas encima de una tabla">SURF</Palabra>
+	</Categoria>
+</Diccionario>
